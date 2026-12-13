@@ -167,3 +167,33 @@ Default login credentials will be...
 - **PWD:** sarkadmin
 
 The SARK browser application will force you to change your password on first login. This will change BOTH the browser AND linux root passwords.
+
+After first login, open **Settings → Network** and complete the following:
+
+- In the **NTP** section, set the system timezone (TZ) to your local zone.
+- If you want email alerts from Fail2Ban (F2B) or other system mail, fill out the **SMTP** section (requires `ssmtp` from the install steps above). You will also need a supervisor email address configured under Globals for ban alerts to be delivered.
+
+## Restoring a backup from a pre-6.5 system
+
+To migrate an existing SARK installation onto a new V6.5 host, install a clean V6.5 system first (this page), then load a backup from the old PBX. A fuller migration overview is in [Upgrade](upgrade.md).
+
+1. On the old system, download a recent backup (`sarkbak.*.zip`) to your workstation.
+2. On the new V6.5 system, go to **Settings → Backup/Restore**.
+3. Click **Upload** and select the backup file. It will appear in the **Saved Backups** list.
+4. Click the restore icon for that backup. Enter the admin password when prompted.
+5. In the restore subpanel, set the blocks as follows:
+
+| Block | Setting |
+| --- | --- |
+| Restore the SARK Database | **Yes** |
+| Restore the Asterisk folder | **No** |
+| Restore voicemail | **Yes** |
+| Restore usergreetings | **Yes** |
+| Restore the LDAP directory | **Yes** only if you use LDAP on the old system and want those contacts on the new host |
+
+**Do not** restore the Asterisk folder when migrating from pre-6.5. V6.5 expects the PJSIP-based Asterisk platform files shipped with the new install; overwriting them from an older backup can break the system.
+
+6. Click **Restore**, then issue a **Commit**.
+7. Recreate any firewall rules you need (backups do not include Shorewall rules), then reboot.
+
+If you are testing on a VM, take a snapshot of the clean V6.5 install before restoring so you can roll back quickly if something goes wrong.
