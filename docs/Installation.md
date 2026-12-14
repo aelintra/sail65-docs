@@ -10,6 +10,40 @@ V6.5 replaces V6.0 and all previous releases. It can be installed onto X86 or AR
 
 V6.5 is designed to run as an *appliance* and must not be installed onto a multi-purpose system that has other software already installed on it. If you try, you will likely break both the existing systems and SARK. You must begin with an Ubuntu 24.04 minimal install which contains nothing but an SSH server.
 
+### Enable Ubuntu update pockets (required)
+
+Ubuntu 24.04 needs the **noble-updates** pocket (and preferably **noble-backports**) enabled before you install SARK. Some images — especially **Ubuntu Server for Raspberry Pi** — ship with only the base `noble` suite. Without updates, `apt install sail` can fail with unmet LDAP dependencies (`slapd` / `ldap-utils` vs `libldap2`), and Fail2Ban may also be broken under Python 3.12.
+
+Check whether updates are enabled:
+
+```sh
+grep -R Suites /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null
+```
+
+You want to see `noble-updates` (and ideally `noble-backports`) listed. If you only see `noble`, enable them.
+
+**Deb822 format** (common on 24.04 — file is often `/etc/apt/sources.list.d/ubuntu.sources`):
+
+```sh
+sudo sed -i 's/^Suites: noble$/Suites: noble noble-updates noble-backports/' /etc/apt/sources.list.d/ubuntu.sources
+```
+
+If that file uses a different name, edit the matching `*.sources` under `/etc/apt/sources.list.d/` the same way (or add `noble-updates` / `noble-backports` to the existing `Suites:` line in an editor).
+
+**Classic one-line format** (`/etc/apt/sources.list` or `*.list`): ensure you have `noble-updates` and `noble-backports` lines for `main` / `universe` (and `noble-security` if not already present).
+
+Then refresh:
+
+```sh
+sudo apt update
+```
+
+Optional check that OpenLDAP packages resolve from updates:
+
+```sh
+apt-cache policy slapd libldap2
+```
+
 ## Installing the package manager
 
 SARK uses the packagecloud repo.   Here are the steps you need to prepare to use it.
@@ -71,6 +105,8 @@ sudo apt install iptables iptables-persistent
 ```sh
 sudo apt install sail
 ```
+
+If apt reports unmet dependencies for `slapd` / `ldap-utils` vs `libldap2` (held broken packages), the Ubuntu update pockets are missing — go back to [Enable Ubuntu update pockets](#enable-ubuntu-update-pockets-required), then `sudo apt update` and retry.
 
 The install will take a good few minutes depending upon the speed of the donor box and your internet speed. During the install, you may be asked to enter an admin password for LDAP (make a note of it, you'll need it later if you decide to deploy LDAP as a phone directory). It will also ask about dumpcap but just take the default (No) and let the install run to its conclusion.
 
